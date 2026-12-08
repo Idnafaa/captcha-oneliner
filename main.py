@@ -1,45 +1,46 @@
-"""Funniest CAPTCHA One-Liner — entry program.
+"""Funniest CAPTCHA One-Liner.
 
-The CAPTCHA speaks: it has been watching the visitor's mouse, and the
-visitor was too perfect at being human. One fixed line, written to
-OUTPUT_DIR/entry.txt, identical on every run.
+A CAPTCHA challenge has been watching the visitor's mouse the whole time,
+and the visitor was far too good at moving it. The challenge says so, out
+loud, in one line. This program puts that line in entry.txt, the same bytes
+on every run.
 """
 
+from pathlib import Path
 import os
-import sys
 
-LINE = (
+CAPTCHA_LINE = (
     "Your mouse moved in a perfectly straight line. "
     "Humans wobble. Please wobble more convincingly next time."
 )
 
-GATE_MIN = 1
-GATE_MAX = 200
+LOWER, UPPER = 1, 200
 
 
-def output_dir() -> str:
-    for name in ("MAKEFUN_OUTPUT_DIR", "OUTPUT_DIR"):
-        value = os.environ.get(name)
-        if value:
-            return value
-    return "/output"
+def pick_output() -> Path:
+    """Where the graded text goes: the harness dir, else /output."""
+    for key in ("MAKEFUN_OUTPUT_DIR", "OUTPUT_DIR"):
+        chosen = os.environ.get(key)
+        if chosen:
+            return Path(chosen) / "entry.txt"
+    return Path("/output/entry.txt")
 
 
-def build_line() -> str:
-    text = " ".join(LINE.split())
-    if not GATE_MIN <= len(text) <= GATE_MAX:
-        raise SystemExit(f"line is {len(text)} chars, gate wants 1..200")
-    return text
+def checked_line() -> str:
+    """The single line, squeezed to one line and held to the gate."""
+    single = " ".join(CAPTCHA_LINE.split())
+    if not LOWER <= len(single) <= UPPER:
+        raise ValueError(f"line is {len(single)} chars; gate wants 1..200")
+    if not single.strip():
+        raise ValueError("line must not be blank")
+    return single
 
 
-def main() -> int:
-    text = build_line()
-    target = os.path.join(output_dir(), "entry.txt")
-    os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
-    with open(target, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(text + "\n")
-    return 0
+def emit() -> None:
+    destination = pick_output()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(checked_line() + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    emit()
